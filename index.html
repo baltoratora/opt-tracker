@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimization Department — Team Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --brand: #ED1C24;
+  --brand-dark: #8B0000;
+  --success: #50C878;
+  --success-dark: #27592D;
+  --bg-0: #f7f7f9;
+  --bg-1: #ffffff;
+  --bg-2: #f2f3f6;
+  --bg-3: #e8ebf0;
+  --surface: #ffffff;
+  --border: #e5e7eb;
+  --border-hi: #d1d5db;
+  --text: #0f1115;
+  --text-mute: #4b5563;
+  --text-dim: #6b7280;
+  --brand-soft: rgba(237,28,36,.08);
+  --brand-ring: rgba(237,28,36,.3);
+  --success-soft: rgba(80,200,120,.12);
+  --success-ring: rgba(80,200,120,.35);
+  --s-backlog: #6b7280;
+  --s-progress: var(--success-dark);
+  --s-blocked: var(--brand-dark);
+  --s-review: #b45309;
+  --s-done: var(--success-dark);
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --dur-1: 160ms;
+  --dur-2: 280ms;
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+  --shadow-1: 0 1px 2px rgba(15,17,21,.04), 0 1px 3px rgba(15,17,21,.05);
+  --shadow-2: 0 4px 12px rgba(15,17,21,.06), 0 2px 4px rgba(15,17,21,.04);
+  --shadow-3: 0 12px 28px -8px rgba(15,17,21,.12), 0 4px 8px rgba(15,17,21,.05);
+}
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  background: var(--bg-0); color: var(--text); line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(255,255,255,.92);
+  backdrop-filter: saturate(140%) blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 14px; }
+.logo-mark {
+  width: 30px; height: 30px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff; display: grid; place-items: center; font-weight: 800;
+  box-shadow: 0 2px 6px -2px var(--brand-ring);
+}
+.logo-sub { color: var(--text-mute); font-weight: 500; font-size: 12px; }
+.spacer { flex: 1; }
+.btn {
+  appearance: none; font: inherit; font-weight: 600; font-size: 12.5px;
+  padding: 7px 12px; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--bg-1); color: var(--text);
+  cursor: pointer; transition: all var(--dur-1) var(--ease);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn:hover { border-color: var(--border-hi); background: var(--bg-2); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff; border-color: transparent;
+  box-shadow: 0 2px 6px -2px var(--brand-ring);
+}
+.btn-primary:hover { filter: brightness(1.07); }
+.btn-ghost { background: transparent; }
+.btn-danger { color: var(--brand); border-color: var(--brand-ring); }
+.btn-danger:hover { background: var(--brand-soft); }
+.toggle {
+  display: inline-flex; background: var(--bg-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 2px;
+}
+.toggle button {
+  appearance: none; font: inherit; font-size: 12px; font-weight: 600;
+  padding: 6px 12px; border: 0; background: transparent;
+  color: var(--text-mute); cursor: pointer; border-radius: 6px;
+  transition: all var(--dur-1) var(--ease);
+}
+.toggle button.on { background: var(--surface); color: var(--text); box-shadow: var(--shadow-1); }
+.stats {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  padding: 16px 20px 0; max-width: 1400px; margin: 0 auto;
+}
+.stat {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  box-shadow: var(--shadow-1);
+  transition: transform var(--dur-2) var(--ease);
+}
+.stat:hover { transform: translateY(-1px); box-shadow: var(--shadow-2); }
+.stat-icon {
+  width: 40px; height: 40px; border-radius: 8px;
+  display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+}
+.stat .num { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.stat .label {
+  font-size: 11px; color: var(--text-mute); margin-top: 3px;
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.stat.total .stat-icon { background: var(--bg-2); color: var(--text); }
+.stat.prog .stat-icon { background: var(--success-soft); color: var(--success-dark); }
+.stat.prog .num { color: var(--success-dark); }
+.stat.block .stat-icon { background: var(--brand-soft); color: var(--brand-dark); }
+.stat.block .num { color: var(--brand-dark); }
+.stat.done .stat-icon {
+  background: linear-gradient(135deg, var(--success-soft), rgba(39,89,45,.15));
+  color: var(--success-dark);
+}
+.stat.done .num { color: var(--success-dark); }
+main { max-width: 1400px; margin: 0 auto; padding: 16px 20px 32px; }
+h2 {
+  font-size: 13px; font-weight: 700; color: var(--text-mute);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin: 12px 0 10px;
+}
+.team-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;
+}
+.person {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: 14px 16px; cursor: pointer;
+  box-shadow: var(--shadow-1); transition: all var(--dur-2) var(--ease);
+  text-align: left; font: inherit; color: inherit; width: 100%;
+  display: flex; flex-direction: column; gap: 10px;
+  border-left: 3px solid var(--person-hue, var(--brand));
+}
+.person:hover { transform: translateY(-2px); box-shadow: var(--shadow-3); border-color: var(--border-hi); }
+.person.selected {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--person-hue) 18%, transparent), var(--shadow-2);
+  border-color: var(--person-hue);
+}
+.person-top { display: flex; align-items: flex-start; gap: 10px; }
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 700; font-size: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, var(--person-hue, var(--brand)), color-mix(in srgb, var(--person-hue, var(--brand)) 60%, #000));
+  flex-shrink: 0;
+}
+.person-meta { flex: 1; min-width: 0; }
+.person-name { font-weight: 700; font-size: 14px; letter-spacing: -0.01em; }
+.person-proj { font-size: 11.5px; color: var(--text-mute); margin-top: 2px; }
+.person-stat {
+  font-size: 11.5px; font-weight: 700;
+  padding: 3px 9px; border-radius: 999px;
+  background: var(--bg-2); color: var(--text);
+  border: 1px solid var(--border);
+}
+.progress {
+  position: relative; height: 6px; width: 100%;
+  background: var(--bg-2); border-radius: 999px; overflow: hidden;
+}
+.progress-bar {
+  height: 100%; border-radius: 999px;
+  transition: width var(--dur-2) var(--ease);
+}
+.person-meta-row {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text-mute); flex-wrap: wrap;
+}
+.meta-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 10.5px; font-weight: 600;
+}
+.meta-chip.blocked { background: rgba(139,0,0,.1); color: var(--brand-dark); border: 1px solid rgba(139,0,0,.25); }
+.meta-chip.active { background: var(--success-soft); color: var(--success-dark); border: 1px solid var(--success-ring); }
+.meta-chip.done { background: rgba(39,89,45,.1); color: var(--success-dark); border: 1px solid rgba(39,89,45,.3); }
+.meta-chip.total { background: var(--bg-2); color: var(--text-mute); border: 1px solid var(--border); }
+
+.kanban-wrap {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); padding: 16px 18px 18px;
+  margin-top: 16px; box-shadow: var(--shadow-2);
+  display: none;
+  border-top: 3px solid var(--person-hue, var(--brand));
+}
+.kanban-wrap.open { display: block; animation: fadeUp .3s var(--ease); }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.kanban-head {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.kanban-head .avatar { width: 40px; height: 40px; font-size: 15px; }
+.kanban-close {
+  margin-left: auto; width: 32px; height: 32px; border-radius: 8px;
+  background: var(--bg-2); border: 1px solid var(--border);
+  cursor: pointer; font: inherit; font-size: 18px; line-height: 1;
+  color: var(--text-mute);
+  transition: all var(--dur-1) var(--ease);
+}
+.kanban-close:hover { background: var(--bg-3); color: var(--text); }
+.kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.col {
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: var(--r-md); padding: 10px;
+  min-height: 180px;
+  display: flex; flex-direction: column; gap: 6px;
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+.col.drag-over {
+  border-color: var(--col-hue, var(--brand));
+  background: color-mix(in srgb, var(--col-hue, var(--brand)) 8%, var(--bg-2));
+}
+.col-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 2px 4px 8px; margin-bottom: 2px;
+  border-bottom: 1px dashed var(--border);
+}
+.col-title {
+  font-size: 10.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--col-hue, var(--text-mute));
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.col-title::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--col-hue);
+}
+.col-count {
+  font-size: 11px; font-weight: 700; color: var(--text-mute);
+  background: var(--bg-1);
+  padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border);
+}
+.col-backlog { --col-hue: var(--s-backlog); }
+.col-progress { --col-hue: var(--s-progress); }
+.col-blocked { --col-hue: var(--s-blocked); }
+.col-review { --col-hue: var(--s-review); }
+.col-done { --col-hue: var(--s-done); }
+
+.task {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; cursor: grab;
+  box-shadow: var(--shadow-1);
+  border-left: 3px solid var(--prio-hue, var(--border-hi));
+  transition: all var(--dur-1) var(--ease);
+}
+.task:hover { border-color: var(--border-hi); box-shadow: var(--shadow-2); transform: translateY(-1px); }
+.task.dragging { opacity: 0.4; cursor: grabbing; }
+.task.done .task-title { text-decoration: line-through; color: var(--text-dim); }
+.task-title { font-size: 13px; font-weight: 600; line-height: 1.4; color: var(--text); }
+.task-meta {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px;
+}
+.tag {
+  font-size: 10px; font-weight: 600;
+  padding: 2px 7px; border-radius: 4px;
+  background: var(--bg-2); color: var(--text-mute);
+  border: 1px solid var(--border);
+}
+.tag.prio-high { background: rgba(237,28,36,.08); color: var(--brand-dark); border-color: rgba(237,28,36,.3); }
+.tag.prio-med  { background: rgba(180,83,9,.08);  color: #92400e;          border-color: rgba(180,83,9,.3); }
+.tag.prio-low  { background: var(--success-soft); color: var(--success-dark); border-color: var(--success-ring); }
+.tag.due { background: var(--bg-1); }
+.tag.due.overdue { background: rgba(139,0,0,.08); color: var(--brand-dark); border-color: rgba(139,0,0,.3); }
+.add-task {
+  appearance: none; font: inherit; width: 100%;
+  padding: 7px; border-radius: 8px;
+  border: 1px dashed var(--border-hi);
+  background: transparent; color: var(--text-mute);
+  cursor: pointer; font-size: 12px; font-weight: 600;
+  transition: all var(--dur-1) var(--ease);
+  margin-top: 2px;
+}
+.add-task:hover {
+  border-color: var(--col-hue, var(--brand));
+  color: var(--col-hue, var(--text));
+  background: var(--bg-1);
+}
+.modal-backdrop {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  background: rgba(15,17,21,.4);
+  backdrop-filter: blur(4px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.modal-backdrop.open { display: flex; animation: fadeIn .15s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal {
+  background: var(--surface); border-radius: var(--r-lg);
+  width: 100%; max-width: 480px;
+  box-shadow: var(--shadow-3);
+  animation: modalIn .25s var(--ease);
+}
+@keyframes modalIn {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.modal-head {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-head h3 { font-size: 15px; font-weight: 700; }
+.modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.modal-foot {
+  padding: 12px 18px; border-top: 1px solid var(--border);
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+label.field {
+  display: flex; flex-direction: column; gap: 4px;
+  font-size: 11px; font-weight: 700; color: var(--text-mute);
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+input, textarea, select {
+  appearance: none; font: inherit; font-size: 13px;
+  padding: 8px 10px; border-radius: 8px;
+  background: var(--bg-1); border: 1px solid var(--border);
+  color: var(--text); width: 100%;
+  transition: all var(--dur-1) var(--ease);
+  text-transform: none; font-weight: 500; letter-spacing: 0;
+}
+input:focus, textarea:focus, select:focus {
+  outline: none; border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+textarea { min-height: 64px; resize: vertical; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body.ceo-mode .add-task,
+body.ceo-mode .kanban-close,
+body.ceo-mode #exportBtn,
+body.ceo-mode #importBtn { display: none !important; }
+body.ceo-mode .task { cursor: default; }
+body.ceo-mode .person { cursor: pointer; }
+.empty-col { font-size: 11px; color: var(--text-dim); text-align: center; padding: 16px 4px; font-style: italic; }
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .kanban { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .kanban { grid-template-columns: 1fr; }
+  .topbar { padding: 10px 12px; gap: 6px; }
+  .stats { padding: 12px 12px 0; }
+  main { padding: 12px 12px 24px; }
+}
+.toast {
+  position: fixed; bottom: 20px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--text); color: var(--surface);
+  padding: 10px 16px; border-radius: 8px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: var(--shadow-3);
+  opacity: 0; pointer-events: none;
+  transition: opacity .2s var(--ease), transform .2s var(--ease);
+  z-index: 200;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <span class="logo">
+    <span class="logo-mark">O</span>
+    <span>Optimization <span class="logo-sub">Department Tracker</span></span>
+  </span>
+  <div class="spacer"></div>
+  <div class="toggle" role="tablist" aria-label="View mode">
+    <button class="on" id="modeTeam" role="tab" aria-selected="true">Team edit</button>
+    <button id="modeCeo" role="tab" aria-selected="false">CEO view</button>
+  </div>
+  <button class="btn" id="exportBtn" title="Download a JSON backup">↓ Export</button>
+  <button class="btn" id="importBtn" title="Load from a JSON backup">↑ Import</button>
+  <input type="file" id="importFile" accept=".json" style="display:none">
+</header>
+
+<section class="stats" aria-label="Summary">
+  <div class="stat total"><div class="stat-icon">📋</div><div><div class="num" id="statTotal">0</div><div class="label">Total tasks</div></div></div>
+  <div class="stat prog"><div class="stat-icon">⚡</div><div><div class="num" id="statProg">0</div><div class="label">In progress</div></div></div>
+  <div class="stat block"><div class="stat-icon">⚠</div><div><div class="num" id="statBlock">0</div><div class="label">Blocked</div></div></div>
+  <div class="stat done"><div class="stat-icon">✓</div><div><div class="num" id="statDone">0</div><div class="label">Done</div></div></div>
+</section>
+
+<main>
+  <h2>Team</h2>
+  <div class="team-grid" id="teamGrid"></div>
+  <div class="kanban-wrap" id="kanbanWrap" aria-live="polite"></div>
+</main>
+
+<div class="modal-backdrop" id="taskModal" role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">New task</h3>
+      <button class="kanban-close" id="modalClose" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
+      <label class="field">Title
+        <input id="fTitle" type="text" placeholder="e.g. Set up HRMS backend schema">
+      </label>
+      <label class="field">Notes <span style="font-weight:500;text-transform:none;letter-spacing:0;color:var(--text-dim);">(optional)</span>
+        <textarea id="fNotes" placeholder="Context, links, blockers..."></textarea>
+      </label>
+      <div class="field-row">
+        <label class="field">Priority
+          <select id="fPrio">
+            <option value="low">Low</option>
+            <option value="med" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label class="field">Due date
+          <input id="fDue" type="date">
+        </label>
+      </div>
+      <label class="field">Status
+        <select id="fStatus">
+          <option value="backlog">Backlog</option>
+          <option value="progress">In progress</option>
+          <option value="blocked">Blocked</option>
+          <option value="review">Review</option>
+          <option value="done">Done</option>
+        </select>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="fDelete" style="margin-right:auto;display:none;">Delete</button>
+      <button class="btn btn-ghost" id="fCancel">Cancel</button>
+      <button class="btn btn-primary" id="fSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const HUES = ['#ED1C24','#50C878','#8B0000','#27592D','#0284c7','#d97706','#7c3aed','#0891b2','#db2777','#4f46e5','#ea580c'];
+const TEAM = [
+  { id: 'dina',    name: 'Dina',      project: 'HRMS · Backend' },
+  { id: 'erny',    name: 'Erny',      project: 'HRMS · Claim' },
+  { id: 'ashwin',  name: 'Ashwin',    project: 'Inventory · Aone OKR' },
+  { id: 'ecah',    name: 'Ecah',      project: 'SMS · Aone OKR' },
+  { id: 'faiq',    name: 'Faiq',      project: 'Attendance System' },
+  { id: 'syahmi',  name: 'Syahmi',    project: 'Attendance System' },
+  { id: 'salman',  name: 'Salman',    project: 'CCTV' },
+  { id: 'adam',    name: 'Adam',      project: 'Backend · Salestrail · CRM' },
+  { id: 'denise',  name: 'Denise',    project: 'CRM' },
+  { id: 'yingchen',name: 'Ying Chen', project: 'SOP · WordPress Library' },
+  { id: 'sofia',   name: 'Sofia',     project: 'Ticket System · WordPress Library' }
+];
+TEAM.forEach((p, i) => p.hue = HUES[i % HUES.length]);
+
+const COLS = [
+  { id: 'backlog',  label: 'Backlog' },
+  { id: 'progress', label: 'In progress' },
+  { id: 'blocked',  label: 'Blocked' },
+  { id: 'review',   label: 'Review' },
+  { id: 'done',     label: 'Done' }
+];
+
+const STORE_KEY = 'opt_dept_tracker_v1';
+let STATE = { tasks: {}, selectedId: null, ceo: false };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && typeof s === 'object') {
+        STATE.tasks = s.tasks || {};
+        STATE.selectedId = s.selectedId || null;
+      }
+    }
+  } catch (e) { console.warn('loadState failed', e); }
+  TEAM.forEach(p => { if (!STATE.tasks[p.id]) STATE.tasks[p.id] = []; });
+}
+function saveState() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      tasks: STATE.tasks, selectedId: STATE.selectedId
+    }));
+  } catch (e) { console.warn('saveState failed', e); }
+}
+function uid() { return 't_' + Math.random().toString(36).slice(2, 10); }
+function initials(name) { return name.split(/\s+/).map(n => n[0]).join('').slice(0,2).toUpperCase(); }
+function escape(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function recomputeStats() {
+  let total = 0, prog = 0, blk = 0, done = 0;
+  Object.values(STATE.tasks).forEach(arr => {
+    arr.forEach(t => {
+      total++;
+      if (t.status === 'progress') prog++;
+      else if (t.status === 'blocked') blk++;
+      else if (t.status === 'done') done++;
+    });
+  });
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statProg').textContent = prog;
+  document.getElementById('statBlock').textContent = blk;
+  document.getElementById('statDone').textContent = done;
+}
+
+function renderTeam() {
+  const grid = document.getElementById('teamGrid');
+  grid.innerHTML = '';
+  TEAM.forEach(p => {
+    const tasks = STATE.tasks[p.id] || [];
+    const total = tasks.length;
+    const done = tasks.filter(t => t.status === 'done').length;
+    const active = tasks.filter(t => t.status === 'progress').length;
+    const blocked = tasks.filter(t => t.status === 'blocked').length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    const btn = document.createElement('button');
+    btn.className = 'person' + (STATE.selectedId === p.id ? ' selected' : '');
+    btn.style.setProperty('--person-hue', p.hue);
+    btn.dataset.personId = p.id;
+    btn.innerHTML = `
+      <div class="person-top">
+        <div class="avatar">${initials(p.name)}</div>
+        <div class="person-meta">
+          <div class="person-name">${escape(p.name)}</div>
+          <div class="person-proj">${escape(p.project)}</div>
+        </div>
+        <div class="person-stat">${pct}%</div>
+      </div>
+      <div class="progress"><div class="progress-bar" style="width:${pct}%; background: linear-gradient(90deg, ${p.hue}, color-mix(in srgb, ${p.hue} 55%, #000));"></div></div>
+      <div class="person-meta-row">
+        ${active ? `<span class="meta-chip active">${active} active</span>` : ''}
+        ${blocked ? `<span class="meta-chip blocked">${blocked} blocked</span>` : ''}
+        ${done ? `<span class="meta-chip done">${done} done</span>` : ''}
+        <span class="meta-chip total">${total} total</span>
+      </div>
+    `;
+    btn.addEventListener('click', () => selectPerson(p.id));
+    grid.appendChild(btn);
+  });
+}
+
+function selectPerson(id) {
+  STATE.selectedId = STATE.selectedId === id ? null : id;
+  saveState();
+  renderTeam();
+  renderKanban();
+  if (STATE.selectedId) {
+    setTimeout(() => {
+      document.getElementById('kanbanWrap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 40);
+  }
+}
+
+function renderKanban() {
+  const wrap = document.getElementById('kanbanWrap');
+  if (!STATE.selectedId) { wrap.classList.remove('open'); wrap.innerHTML = ''; return; }
+  const p = TEAM.find(t => t.id === STATE.selectedId);
+  if (!p) { wrap.classList.remove('open'); return; }
+  const tasks = STATE.tasks[p.id] || [];
+
+  wrap.classList.add('open');
+  wrap.style.setProperty('--person-hue', p.hue);
+  wrap.style.borderTopColor = p.hue;
+  wrap.innerHTML = `
+    <div class="kanban-head">
+      <div class="avatar" style="background: linear-gradient(135deg, ${p.hue}, color-mix(in srgb, ${p.hue} 55%, #000));">${initials(p.name)}</div>
+      <div>
+        <div class="person-name" style="font-size:16px;">${escape(p.name)}</div>
+        <div class="person-proj" style="font-size:12px; color:var(--text-mute);">${escape(p.project)}</div>
+      </div>
+      <button class="kanban-close" id="kClose" aria-label="Close board">×</button>
+    </div>
+    <div class="kanban" id="kanban">
+      ${COLS.map(c => {
+        const colTasks = tasks.filter(t => t.status === c.id);
+        return `
+        <div class="col col-${c.id}" data-status="${c.id}">
+          <div class="col-head">
+            <span class="col-title">${c.label}</span>
+            <span class="col-count">${colTasks.length}</span>
+          </div>
+          ${colTasks.map(renderTaskCard).join('')}
+          ${colTasks.length === 0 ? '<div class="empty-col">—</div>' : ''}
+          <button class="add-task" data-status="${c.id}">+ Add task</button>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+
+  document.getElementById('kClose').addEventListener('click', () => selectPerson(null));
+  wrap.querySelectorAll('.add-task').forEach(b =>
+    b.addEventListener('click', (e) => { e.stopPropagation(); openTaskModal({ status: b.dataset.status }); })
+  );
+  wrap.querySelectorAll('.task').forEach(el => {
+    el.addEventListener('click', () => openTaskModal({ edit: el.dataset.taskId }));
+    el.addEventListener('dragstart', onDragStart);
+    el.addEventListener('dragend', onDragEnd);
+  });
+  wrap.querySelectorAll('.col').forEach(col => {
+    col.addEventListener('dragover', onDragOver);
+    col.addEventListener('dragleave', onDragLeave);
+    col.addEventListener('drop', onDrop);
+  });
+}
+
+function renderTaskCard(t) {
+  const prioLabel = { low: 'Low', med: 'Med', high: 'High' }[t.priority] || 'Med';
+  const prioHue = t.priority === 'high' ? 'var(--brand)'
+                : t.priority === 'med'  ? '#d97706'
+                :                          'var(--success)';
+  let dueChip = '';
+  if (t.due) {
+    const dt = new Date(t.due + 'T00:00:00');
+    const now = new Date(); now.setHours(0,0,0,0);
+    const overdue = dt < now && t.status !== 'done';
+    const label = dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    dueChip = `<span class="tag due${overdue ? ' overdue' : ''}">📅 ${label}</span>`;
+  }
+  return `
+    <div class="task ${t.status === 'done' ? 'done' : ''}" draggable="true" data-task-id="${t.id}" style="--prio-hue: ${prioHue};">
+      <div class="task-title">${escape(t.title)}</div>
+      <div class="task-meta">
+        <span class="tag prio-${t.priority}">${prioLabel}</span>
+        ${dueChip}
+      </div>
+    </div>
+  `;
+}
+
+let dragTaskId = null;
+function onDragStart(e) {
+  if (document.body.classList.contains('ceo-mode')) { e.preventDefault(); return; }
+  dragTaskId = e.currentTarget.dataset.taskId;
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', dragTaskId); } catch (_) {}
+}
+function onDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.col.drag-over').forEach(c => c.classList.remove('drag-over'));
+}
+function onDragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; e.currentTarget.classList.add('drag-over'); }
+function onDragLeave(e) { if (e.currentTarget.contains(e.relatedTarget)) return; e.currentTarget.classList.remove('drag-over'); }
+function onDrop(e) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!dragTaskId || !STATE.selectedId) return;
+  const status = e.currentTarget.dataset.status;
+  const arr = STATE.tasks[STATE.selectedId];
+  const t = arr.find(x => x.id === dragTaskId);
+  if (t && t.status !== status) {
+    t.status = status;
+    saveState(); recomputeStats(); renderTeam(); renderKanban();
+    toast('Moved to ' + COLS.find(c => c.id === status).label);
+  }
+  dragTaskId = null;
+}
+
+let editingId = null;
+function openTaskModal({ edit, status } = {}) {
+  if (document.body.classList.contains('ceo-mode')) return;
+  editingId = edit || null;
+  document.getElementById('modalTitle').textContent = edit ? 'Edit task' : 'New task';
+  document.getElementById('fDelete').style.display = edit ? '' : 'none';
+  if (edit) {
+    const t = STATE.tasks[STATE.selectedId].find(x => x.id === edit);
+    if (!t) return;
+    document.getElementById('fTitle').value = t.title || '';
+    document.getElementById('fNotes').value = t.notes || '';
+    document.getElementById('fPrio').value = t.priority || 'med';
+    document.getElementById('fDue').value = t.due || '';
+    document.getElementById('fStatus').value = t.status || 'backlog';
+  } else {
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fNotes').value = '';
+    document.getElementById('fPrio').value = 'med';
+    document.getElementById('fDue').value = '';
+    document.getElementById('fStatus').value = status || 'backlog';
+  }
+  document.getElementById('taskModal').classList.add('open');
+  setTimeout(() => document.getElementById('fTitle').focus(), 80);
+}
+function closeTaskModal() {
+  document.getElementById('taskModal').classList.remove('open');
+  editingId = null;
+}
+function saveTaskModal() {
+  if (!STATE.selectedId) return;
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { document.getElementById('fTitle').focus(); return; }
+  const arr = STATE.tasks[STATE.selectedId];
+  const data = {
+    title,
+    notes: document.getElementById('fNotes').value.trim(),
+    priority: document.getElementById('fPrio').value,
+    due: document.getElementById('fDue').value,
+    status: document.getElementById('fStatus').value
+  };
+  if (editingId) {
+    const t = arr.find(x => x.id === editingId);
+    if (t) Object.assign(t, data);
+    toast('Task updated');
+  } else {
+    arr.push({ id: uid(), createdAt: Date.now(), ...data });
+    toast('Task added');
+  }
+  saveState(); recomputeStats(); renderTeam(); renderKanban();
+  closeTaskModal();
+}
+function deleteTaskModal() {
+  if (!editingId || !STATE.selectedId) return;
+  if (!confirm('Delete this task?')) return;
+  STATE.tasks[STATE.selectedId] = STATE.tasks[STATE.selectedId].filter(t => t.id !== editingId);
+  saveState(); recomputeStats(); renderTeam(); renderKanban();
+  closeTaskModal();
+  toast('Task deleted');
+}
+
+function exportJson() {
+  const data = JSON.stringify({
+    exportedAt: new Date().toISOString(),
+    team: TEAM.map(p => ({ id: p.id, name: p.name, project: p.project })),
+    tasks: STATE.tasks
+  }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'opt-tracker-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('Exported');
+}
+function importJson(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const j = JSON.parse(reader.result);
+      if (j && j.tasks && typeof j.tasks === 'object') {
+        if (!confirm('Replace current tasks with imported data?')) return;
+        STATE.tasks = j.tasks;
+        TEAM.forEach(p => { if (!STATE.tasks[p.id]) STATE.tasks[p.id] = []; });
+        saveState(); recomputeStats(); renderTeam(); renderKanban();
+        toast('Imported');
+      } else throw new Error('invalid file shape');
+    } catch (e) { alert('Could not import: ' + e.message); }
+  };
+  reader.readAsText(file);
+}
+
+function setMode(mode) {
+  STATE.ceo = mode === 'ceo';
+  document.body.classList.toggle('ceo-mode', STATE.ceo);
+  document.getElementById('modeTeam').classList.toggle('on', !STATE.ceo);
+  document.getElementById('modeCeo').classList.toggle('on', STATE.ceo);
+  document.getElementById('modeTeam').setAttribute('aria-selected', !STATE.ceo);
+  document.getElementById('modeCeo').setAttribute('aria-selected', STATE.ceo);
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+document.getElementById('modalClose').addEventListener('click', closeTaskModal);
+document.getElementById('fCancel').addEventListener('click', closeTaskModal);
+document.getElementById('fSave').addEventListener('click', saveTaskModal);
+document.getElementById('fDelete').addEventListener('click', deleteTaskModal);
+document.getElementById('taskModal').addEventListener('click', e => { if (e.target.id === 'taskModal') closeTaskModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (document.getElementById('taskModal').classList.contains('open')) closeTaskModal();
+    else if (STATE.selectedId) selectPerson(null);
+  }
+});
+document.getElementById('modeTeam').addEventListener('click', () => setMode('team'));
+document.getElementById('modeCeo').addEventListener('click', () => setMode('ceo'));
+document.getElementById('exportBtn').addEventListener('click', exportJson);
+document.getElementById('importBtn').addEventListener('click', () => document.getElementById('importFile').click());
+document.getElementById('importFile').addEventListener('change', e => {
+  if (e.target.files[0]) importJson(e.target.files[0]);
+  e.target.value = '';
+});
+
+loadState();
+recomputeStats();
+renderTeam();
+renderKanban();
+</script>
+</body>
+</html>
